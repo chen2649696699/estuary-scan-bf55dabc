@@ -1,0 +1,569 @@
+estuary/paging.py
+```python
+"""Cluster range export. Implement Pager.scan_page without changing the store."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .core import (
+    Cell,
+    Fence,
+    InvalidCursor,
+    LayoutChanged,
+    Page,
+    Position,
+    ScanUnstable,
+    SnapshotExpired,
+    Span,
+    Store,
+    Window,
+    decode,
+    encode,
+)
+
+
+@dataclass
+class _OwnerCursor:
+    shard: int
+    window: Window
+    index: int
+
+    def peek(self) -> Cell | None:
+        """Return the next unconsumed cell in the current window, if any."""
+        if self.index < len(self.window.items):
+            return self.window.items[self.index]
+        return None
+
+    def advance(
+        self, store: Store, cut: int, c_start: str, c_stop: str | None, epoch: int
+    ) -> None:
+        """Fetch the next physical window for this owner."""
+        after = self.window.through
+        self.window = store.window(
+            self.shard,
+            at=cut,
+            start=c_start,
+            stop=c_stop,
+            after=after,
+            epoch=epoch,
+        )
+        self.index = 0
+
+
+def _validate_query(start: str, stop: str | None, limit: int) -> None:
+    """Validate range bounds and page limit with plain ValueError."""
+    if type(start) is not str:
+        raise ValueError("start must be an exact str")
+    if stop is not None and type(stop) is not str:
+        raise ValueError("stop must be an exact str or None")
+    if stop is not None and start > stop:
+        raise ValueError("start must not exceed stop")
+    if type(limit) is not int or not 1 <= limit <= 64:
+        raise ValueError("limit must be an exact int in 1..64")
+
+
+def _validate_position(
+    pos: Position, start: str, stop: str | None, fence: Fence
+) -> None:
+    """Validate decoded cursor fields against query and current fence."""
+    if pos.space != fence.space:
+        raise InvalidCursor("cursor namespace mismatch")
+    if pos.start != start or pos.stop != stop:
+        raise InvalidCursor("cursor bounds mismatch")
+    if pos.last < start or (stop is not None and pos.last >= stop):
+        raise InvalidCursor("cursor anchor outside requested interval")
+    if pos.version > fence.safe:
+        raise InvalidCursor("cursor version above safe cut")
+
+
+def _clip_span(
+    span: Span, start: str, stop: str | None, anchor: str | None
+) -> tuple[str, str | None] | None:
+    """Intersect span with [start, stop) and skip empty or already-passed ranges."""
+    c_start = span.start if span.start >= start else start
+    if span.stop is None:
+        c_stop = stop
+    elif stop is None:
+        c_stop = span.stop
+    else:
+        c_stop = span.stop if span.stop <= stop else stop
+    if c_stop is not None and (c_start >= c_stop or (anchor is not None and c_stop <= anchor)):
+        return None
+    return c_start, c_stop
+
+
+def _min_through(owners: list[_OwnerCursor]) -> str | None:
+    """Return the smallest non-None through key among active owners."""
+    result: str | None = None
+    for owner in owners:
+        through = owner.window.through
+        if through is not None and (result is None or through < result):
+            result = through
+    return result
+
+
+def _min_key(owners: list[_OwnerCursor]) -> str | None:
+    """Return the smallest unconsumed cell key across active owners."""
+    result: str | None = None
+    for owner in owners:
+        cell = owner.peek()
+        if cell is not None and (result is None or cell.key < result):
+            result = cell.key
+    return result
+
+
+def _consume_key(owners: list[_OwnerCursor], key: str) -> Cell | None:
+    """Advance past key on all owners and return its highest-version cell."""
+    best: Cell | None = None
+    for owner in owners:
+        cell = owner.peek()
+        if cell is not None and cell.key == key:
+            owner.index += 1
+            if best is None or cell.version > best.version:
+                best = cell
+    return best
+
+
+def _scan_span(
+    store: Store,
+    span: Span,
+    c_start: str,
+    c_stop: str | None,
+    cut: int,
+    epoch: int,
+    anchor: str | None,
+    limit: int,
+    rows: list[tuple[str, str]],
+) -> bool:
+    """Scan one clipped span in key order; return True when limit+1 live keys are seen."""
+    first_after = anchor if anchor is not None and c_start <= anchor else None
+    owners = [
+        _OwnerCursor(
+            shard=shard,
+            window=store.window(
+                shard,
+                at=cut,
+                start=c_start,
+                stop=c_stop,
+                after=first_after,
+                epoch=epoch,
+            ),
+            index=0,
+        )
+        for shard in span.owners
+    ]
+    while True:
+        limit_key = _min_through(owners)
+        cand_key = _min_key(owners)
+        if cand_key is not None and (limit_key is None or cand_key <= limit_key):
+            best = _consume_key(owners, cand_key)
+            if best is not None and best.value is not None:
+                if len(rows) < limit:
+                    rows.append((best.key, best.value))
+                else:
+                    return True
+            continue
+        if limit_key is None:
+            return False
+        for owner in owners:
+            if owner.window.through == limit_key:
+                owner.advance(store, cut, c_start, c_stop, epoch)
+                break
+
+
+def _scan_attempt(
+    store: Store,
+    fence: Fence,
+    start: str,
+    stop: str | None,
+    limit: int,
+    cut: int,
+    anchor: str | None,
+) -> Page:
+    """Run one full page attempt against a fixed routing fence."""
+    rows: list[tuple[str, str]] = []
+    has_more = False
+    for span in fence.spans:
+        clipped = _clip_span(span, start, stop, anchor)
+        if clipped is None:
+            continue
+        c_start, c_stop = clipped
+        if _scan_span(store, span, c_start, c_stop, cut, fence.epoch, anchor, limit, rows):
+            has_more = True
+            break
+    cursor = encode(Position(fence.space, cut, start, stop, rows[-1][0])) if has_more else None
+    return Page(cut, tuple(rows), cursor)
+
+
+class Pager:
+    """Version-pinned, layout-resilient key-range pager over a Store."""
+
+    def __init__(self, store: Store) -> None:
+        self.store = store
+
+    def scan_page(
+        self, start: str, stop: str | None, limit: int, cursor: str | None = None
+    ) -> Page:
+        """Return the next ascending page of a version-pinned half-open scan.
+
+        Validates query bounds and limit, binds and validates any resume cursor against
+        the current barrier, checks snapshot retention, and scans spans using clipped
+        epoch-tagged windows. Retries up to two layout changes per page while keeping the
+        initial cut fixed.
+        """
+        _validate_query(start, stop, limit)
+        pos = decode(cursor) if cursor is not None else None
+        fence = self.store.barrier()
+        if pos is not None:
+            _validate_position(pos, start, stop, fence)
+            cut = pos.version
+            anchor: str | None = pos.last
+        else:
+            cut = fence.safe
+            anchor = None
+        if cut < fence.floor:
+            raise SnapshotExpired("snapshot version is below retention floor")
+        if start == stop:
+            return Page(cut, (), None)
+        attempt = 0
+        while True:
+            try:
+                return _scan_attempt(self.store, fence, start, stop, limit, cut, anchor)
+            except LayoutChanged as exc:
+                attempt += 1
+                if attempt >= 3:
+                    raise ScanUnstable("three consecutive attempts hit layout changes") from exc
+            fence = self.store.barrier()
+            if cut < fence.floor:
+                raise SnapshotExpired("snapshot version overtaken by retention floor")
+```
+
+test_paging.py
+```python
+"""Black-box regression tests for Pager.scan_page."""
+
+from __future__ import annotations
+
+import unittest
+
+from estuary.core import (
+    Cell,
+    InvalidCursor,
+    Layout,
+    Move,
+    Page,
+    Position,
+    ScanUnstable,
+    SnapshotExpired,
+    Span,
+    Store,
+    encode,
+)
+from estuary.paging import Pager
+
+
+class PagingTests(unittest.TestCase):
+    """Black-box tests for snapshot stability, merging, bounds, and retries."""
+
+    def test_resume_keeps_original_cut_and_expires_when_floor_overtakes(self) -> None:
+        first = Store(
+            "log",
+            1,
+            2,
+            (2, 2, 2),
+            (
+                (Cell("a", 1, "A1"), Cell("b", 2, "B2")),
+                (Cell("b", 3, "B3"),),
+                (),
+            ),
+            width=1,
+        )
+        page1 = Pager(first).scan_page("", None, 1)
+        self.assertEqual(page1.version, 2)
+        self.assertEqual(page1.rows, (("a", "A1"),))
+        self.assertIsNotNone(page1.cursor)
+
+        resumed = Store(
+            "log",
+            2,
+            5,
+            (5, 5, 5),
+            (
+                (Cell("a", 1, "A1"), Cell("b", 2, "B2"), Cell("c", 4, "C4")),
+                (Cell("b", 3, "B3"),),
+                (Cell("b", 5, None),),
+            ),
+            width=2,
+        )
+        page2 = Pager(resumed).scan_page("", None, 4, page1.cursor)
+        self.assertEqual(page2.version, 2)
+        self.assertEqual(page2.rows, (("b", "B2"),))
+        self.assertIsNone(page2.cursor)
+
+        expired = Store(
+            "log",
+            3,
+            5,
+            (5, 5, 5),
+            ((Cell("a", 1, "A1"), Cell("b", 2, "B2")), (), ()),
+        )
+        with self.assertRaises(SnapshotExpired):
+            Pager(expired).scan_page("", None, 4, page1.cursor)
+
+    def test_tombstone_masked_stale_copy_and_retired_owner_ignored(self) -> None:
+        store = Store(
+            "ns",
+            1,
+            5,
+            (5, 5, 5),
+            (
+                (Cell("a", 2, "stale"), Cell("b", 1, None), Cell("c", 3, "C")),
+                (Cell("a", 4, None), Cell("b", 3, "B")),
+                (Cell("a", 1, "older"), Cell("c", 3, "C")),
+            ),
+            width=1,
+        )
+        page = Pager(store).scan_page("", None, 4)
+        self.assertEqual(page, Page(5, (("b", "B"), ("c", "C")), None))
+
+        split_store = Store(
+            "ns",
+            1,
+            5,
+            (5, 5, 5),
+            (
+                (Cell("a", 2, None),),
+                (Cell("a", 1, "stale"), Cell("b", 3, "B")),
+                (Cell("a", 5, "retired-copy"), Cell("b", 3, "B")),
+            ),
+            width=1,
+            spans=(Span("", "b", (0, 1)), Span("b", None, (1, 2))),
+        )
+        split_page = Pager(split_store).scan_page("", None, 4)
+        self.assertEqual(split_page, Page(5, (("b", "B"),), None))
+        self.assertTrue(all(r.shard != 2 or r.start >= "b" for r in split_store.reads))
+
+    def test_stop_boundary_exclusive_and_empty_interval(self) -> None:
+        store = Store(
+            "ns",
+            0,
+            4,
+            (4, 4, 4),
+            (
+                (Cell("a", 1, "A"), Cell("b", 2, "B")),
+                (Cell("c", 3, "C"),),
+                (),
+            ),
+            width=2,
+        )
+        page_wide = Pager(store).scan_page("a", "b", 10)
+        self.assertEqual(page_wide, Page(4, (("a", "A"),), None))
+
+        page_exact = Pager(store).scan_page("a", "b", 1)
+        self.assertEqual(page_exact, Page(4, (("a", "A"),), None))
+
+        reads_before = len(store.reads)
+        empty_page = Pager(store).scan_page("b", "b", 1)
+        self.assertEqual(empty_page, Page(4, (), None))
+        self.assertEqual(len(store.reads), reads_before)
+
+    def test_exact_full_terminal_page_has_no_cursor(self) -> None:
+        store = Store(
+            "ns",
+            1,
+            4,
+            (4, 4, 4),
+            (
+                (Cell("a", 1, "A"), Cell("c", 2, None)),
+                (Cell("b", 2, "B"), Cell("d", 5, "future")),
+                (Cell("e", 1, "at_stop"),),
+            ),
+            width=1,
+        )
+        page = Pager(store).scan_page("", "e", 2)
+        self.assertEqual(page.version, 4)
+        self.assertEqual(page.rows, (("a", "A"), ("b", "B")))
+        self.assertIsNone(page.cursor)
+
+    def test_first_page_retry_preserves_initial_cut(self) -> None:
+        next_layout = Layout(
+            2,
+            7,
+            (7, 7, 7),
+            (
+                (Cell("a", 3, "A"), Cell("a", 6, "A6"), Cell("b", 6, "B6")),
+                (),
+                (),
+            ),
+            width=2,
+            spans=(Span("", "b", (0,)), Span("b", None, (1, 2))),
+        )
+        store = Store(
+            "ns",
+            1,
+            4,
+            (4, 4, 4),
+            ((Cell("a", 3, "A"),), (), ()),
+            width=1,
+            changes=(Move(0, next_layout),),
+        )
+        page = Pager(store).scan_page("", None, 4)
+        self.assertEqual(page.version, 4)
+        self.assertEqual(page.rows, (("a", "A"),))
+        self.assertIsNone(page.cursor)
+
+        expired_layout = Layout(
+            5,
+            7,
+            (7, 7, 7),
+            ((Cell("a", 3, "A"),), (), ()),
+            width=1,
+        )
+        expiring_store = Store(
+            "ns",
+            1,
+            4,
+            (4, 4, 4),
+            ((Cell("a", 3, "A"),), (), ()),
+            width=1,
+            changes=(Move(0, expired_layout),),
+        )
+        with self.assertRaises(SnapshotExpired):
+            Pager(expiring_store).scan_page("", None, 4)
+        self.assertEqual(len(expiring_store.reads), 1)
+        self.assertTrue(expiring_store.reads[0].moved)
+
+    def test_two_changes_succeed_on_third_attempt_and_three_fail(self) -> None:
+        layout1 = Layout(
+            1,
+            5,
+            (5, 5, 5),
+            ((Cell("a", 2, "A"),), (Cell("b", 2, "B"),), ()),
+            width=1,
+            spans=(Span("", "b", (0,)), Span("b", None, (1, 2))),
+        )
+        layout2 = Layout(
+            1,
+            6,
+            (6, 6, 6),
+            ((Cell("a", 2, "A"), Cell("b", 2, "B")), (), ()),
+            width=2,
+            spans=(Span("", None, (0,)),),
+        )
+        store = Store(
+            "ns",
+            1,
+            5,
+            (5, 5, 5),
+            ((Cell("a", 2, "A"),), (Cell("b", 2, "B"),), ()),
+            width=1,
+            changes=(Move(1, layout1), Move(1, layout2)),
+        )
+        try:
+            page = Pager(store).scan_page("", None, 4)
+        except ScanUnstable as exc:
+            self.fail(f"abandoned page after two layout changes: {exc}")
+        self.assertEqual(page, Page(5, (("a", "A"), ("b", "B")), None))
+
+        unstable = Store(
+            "ns",
+            1,
+            5,
+            (5, 5, 5),
+            ((Cell("a", 2, "A"),), (), ()),
+            width=1,
+            changes=(Move(0, layout1), Move(0, layout2), Move(0, layout1)),
+        )
+        with self.assertRaises(ScanUnstable):
+            Pager(unstable).scan_page("", None, 4)
+        self.assertEqual(sum(1 for r in unstable.reads if r.moved), 3)
+
+    def test_empty_string_keys_values_and_sparse_window_limits(self) -> None:
+        store = Store(
+            "ns",
+            0,
+            3,
+            (3, 3, 3),
+            (
+                (Cell("", 1, ""), Cell("a", 2, "A"), Cell("b", 2, "B")),
+                (Cell("", 2, ""), Cell("a", 3, ""), Cell("c", 1, "C")),
+                (Cell("m", 1, "M"), Cell("n", 1, "N")),
+            ),
+            width=2,
+            spans=(Span("", "m", (0, 1)), Span("m", None, (2,))),
+        )
+        p1 = Pager(store).scan_page("", None, 1)
+        self.assertEqual(p1.rows, (("", ""),))
+        self.assertIsNotNone(p1.cursor)
+        self.assertTrue(all(r.start < "m" and r.epoch == 0 for r in store.reads))
+        self.assertEqual(store.point_reads, 0)
+
+        p2 = Pager(store).scan_page("", None, 2, p1.cursor)
+        self.assertEqual(p2.rows, (("a", ""), ("b", "B")))
+        self.assertIsNotNone(p2.cursor)
+
+        p3 = Pager(store).scan_page("", None, 4, p2.cursor)
+        self.assertEqual(p3.rows, (("c", "C"), ("m", "M"), ("n", "N")))
+        self.assertIsNone(p3.cursor)
+
+    def test_validation_errors_and_cursor_rejection(self) -> None:
+        store = Store(
+            "ns",
+            3,
+            5,
+            (5, 5, 5),
+            ((Cell("a", 4, "A"), Cell("b", 4, "B")), (), ()),
+        )
+        pager = Pager(store)
+
+        bad_queries: tuple[tuple[object, object, object, str | None], ...] = (
+            (None, None, 1, None),
+            (b"a", None, 1, None),
+            ("a", b"b", 1, None),
+            ("b", "a", 1, None),
+            ("a", "b", 0, None),
+            ("a", "b", 65, None),
+            ("a", "b", True, None),
+            ("a", "b", 1.0, None),
+            ("a", "a", 0, "not-a-cursor"),
+        )
+        for bad_start, bad_stop, bad_limit, cur in bad_queries:
+            with self.assertRaises(ValueError) as ctx:
+                pager.scan_page(bad_start, bad_stop, bad_limit, cur)  # type: ignore[arg-type]
+            self.assertIs(type(ctx.exception), ValueError)
+
+        non_canonical = "e1.WyJucyIsIDIsICIiLCBudWxsLCAiYSJd"
+        bad_cursors = (
+            "",
+            "bad",
+            non_canonical,
+            encode(Position("other", 4, "a", "c", "a")),
+            encode(Position("ns", 4, "", "c", "a")),
+            encode(Position("ns", 4, "a", None, "a")),
+            encode(Position("ns", 4, "a", "c", "")),
+            encode(Position("ns", 4, "a", "c", "c")),
+            encode(Position("ns", 6, "a", "c", "a")),
+        )
+        for cur in bad_cursors:
+            with self.assertRaises(InvalidCursor):
+                pager.scan_page("a", "c", 2, cur)
+
+        stale_outside = encode(Position("ns", 1, "a", "a", "a"))
+        with self.assertRaises(InvalidCursor):
+            pager.scan_page("a", "a", 2, stale_outside)
+
+        stale_at_stop = encode(Position("ns", 1, "a", "c", "c"))
+        with self.assertRaises(InvalidCursor):
+            pager.scan_page("a", "c", 2, stale_at_stop)
+
+        stale_valid = encode(Position("ns", 2, "a", "c", "a"))
+        with self.assertRaises(SnapshotExpired):
+            pager.scan_page("a", "c", 2, stale_valid)
+        self.assertEqual(len(store.reads), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+END ESTUARY

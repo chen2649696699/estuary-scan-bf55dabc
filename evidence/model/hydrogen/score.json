@@ -1,0 +1,224 @@
+{
+  "preflight": {
+    "scope": [],
+    "policy": [],
+    "format": true,
+    "quality": [],
+    "tests_present": true
+  },
+  "legacy": {
+    "run": 4,
+    "failed": [],
+    "premature": [],
+    "errors": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "expected": 0
+  },
+  "groups": {
+    "order": {
+      "run": 35,
+      "mismatch": 0
+    },
+    "versions": {
+      "run": 15,
+      "mismatch": 0
+    },
+    "pinned": {
+      "run": 24,
+      "mismatch": 0
+    },
+    "migration": {
+      "run": 69,
+      "mismatch": 0
+    },
+    "sparse": {
+      "run": 19,
+      "mismatch": 0
+    },
+    "random": {
+      "run": 338,
+      "mismatch": 0
+    },
+    "restart": {
+      "run": 17,
+      "mismatch": 0
+    },
+    "reject": {
+      "run": 72,
+      "mismatch": 0
+    },
+    "retention": {
+      "run": 10,
+      "mismatch": 0
+    }
+  },
+  "physical": {
+    "calls": 4074,
+    "keys": 9304,
+    "point_reads": 0,
+    "violations": 0,
+    "by_reason": {}
+  },
+  "witnesses": [],
+  "lifetime": {
+    "ok": true,
+    "route_growth": false,
+    "route_inputs": [
+      128,
+      65536
+    ],
+    "route_pages_ok": true,
+    "peak_refs": [
+      16,
+      16
+    ],
+    "keys": [
+      90,
+      1440
+    ],
+    "object_growth": false,
+    "allocation_growth": false,
+    "allocation_inputs": [
+      3072,
+      49152
+    ],
+    "allocation_pages_ok": true
+  },
+  "unittest": {
+    "submission": {
+      "run": 8,
+      "failed": [],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "good": {
+      "run": 8,
+      "failed": [],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "moving-cut": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_resume_keeps_original_cut_and_expires_when_floor_overtakes"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "stale-after-delete": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_tombstone_masked_stale_copy_and_retired_owner_ignored"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "inclusive-stop": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_exact_full_terminal_page_has_no_cursor",
+        "test_paging.PagingTests.test_stop_boundary_exclusive_and_empty_interval"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "extra-page": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_exact_full_terminal_page_has_no_cursor",
+        "test_paging.PagingTests.test_stop_boundary_exclusive_and_empty_interval"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "retry-cut": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_first_page_retry_preserves_initial_cut",
+        "test_paging.PagingTests.test_two_changes_succeed_on_third_attempt_and_three_fail"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    },
+    "retry-count": {
+      "run": 8,
+      "failed": [
+        "test_paging.PagingTests.test_two_changes_succeed_on_third_attempt_and_three_fail"
+      ],
+      "premature": [],
+      "errors": 0,
+      "skipped": 0,
+      "unexpected": 0,
+      "expected": 0
+    }
+  },
+  "points": {
+    "order": 8,
+    "versions": 8,
+    "pinned": 8,
+    "migration": 8,
+    "sparse": 6,
+    "random": 7,
+    "restart": 5,
+    "reject": 5,
+    "retention": 5,
+    "reads": 10,
+    "quality": 5,
+    "controls": 3,
+    "moving-cut": 2,
+    "stale-after-delete": 2,
+    "inclusive-stop": 2,
+    "extra-page": 2,
+    "retry-cut": 2,
+    "retry-count": 2,
+    "scope": 5,
+    "format": 5
+  },
+  "possible": {
+    "order": 8,
+    "versions": 8,
+    "pinned": 8,
+    "migration": 8,
+    "sparse": 6,
+    "random": 7,
+    "restart": 5,
+    "reject": 5,
+    "retention": 5,
+    "reads": 10,
+    "quality": 5,
+    "controls": 3,
+    "moving-cut": 2,
+    "stale-after-delete": 2,
+    "inclusive-stop": 2,
+    "extra-page": 2,
+    "retry-cut": 2,
+    "retry-count": 2,
+    "scope": 5,
+    "format": 5
+  },
+  "raw_points": 100,
+  "blockers": [],
+  "reward": 1.0
+}

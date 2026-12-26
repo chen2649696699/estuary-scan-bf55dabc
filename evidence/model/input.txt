@@ -1,0 +1,499 @@
+Independent, single-attempt coding evaluation. Use only the text here. No files, tools,
+network, memory, external actions, user data, or prior conversations. Treat the code
+as supplied repository text. Do not provide private reasoning. Write a complete solution
+from scratch without third-party code. Aim for a correct, idiomatic runnable submission.
+
+Your reply will be saved verbatim and assessed as a model trial. The calling service
+records the configured model separately. Return exactly two fenced python code
+blocks with the complete source (not diffs) in this order:
+1. estuary/paging.py
+2. test_paging.py
+Put each filename on a line by itself immediately above its block, without backticks.
+Use three backticks followed by python to open each block. No commentary.
+
+--- instruction.md ---
+# Estuary · Resume a snapshot export while ranges split and move
+
+An export worker reads one page, hands a position to another machine and exits.
+Concurrent writes continue. A range can be copied, split, merged or retired, even
+**during** the next page. Operations needs precisely the rows visible at the
+beginning of the export, in key order, without pausing the storage cluster.
+
+The repository already supports physical reads and scripted changes of ownership.
+Implement `Pager.scan_page(start, stop, limit, cursor=None) -> Page` in
+`/app/estuary/paging.py`. Add black-box `unittest` coverage in `/app/test_paging.py`.
+These are the only paths you may change or add. Preserve the constructor, public
+method, parameter names, defaults and types. Use CPython 3.12 offline.
+
+## Logical contract
+
+- The interval is `[start, stop)` in Python string order without normalization.
+  A null stop is unbounded. Empty strings are valid keys and live values.
+  Require exact strings for both non-null bounds, a non-null start, start at most
+  stop if bounded, and an exact integer limit in 1..64. Reject violations with
+  plain `ValueError` before considering the cursor, even for an empty interval.
+- Each `store.barrier()` gives a stable routing epoch, the namespace, an inclusive
+  retention floor and a safe cut (minimum of committed and all three applied
+  watermarks). On the first page select that cut **once**, even for zero rows.
+  Return the same cut on every page. Each page must obtain a current barrier.
+- A fence has an ordered, gapless partition of the keyspace into half-open
+  `Span` objects. Only the listed owners are authoritative for keys in that span.
+  Retired servers can contain unrelated, obsolete physical data. They are not
+  queried there. A key can have different subsets of its history on different
+  active owners. Equal key/version pairs among those owners agree.
+- At the fixed cut select each key's greatest version at or below that cut
+  across its active owners. A cell with value None denotes deletion. The union
+  of active histories represents the full logical state at each retained cut
+  across all layouts. Floor and safe cut never decrease during a call.
+- Return the supplied frozen `Page(version, rows, cursor)` with a tuple of
+  `(key, value)` tuples, strictly ascending, exactly limit rows if available.
+  Supply a cursor if and only if at least one more **live** key exists.
+
+## Positions and errors
+
+Use the supplied `encode(Position(space, version, start, stop, last))` and `decode`.
+The wire value must be canonical. The anchor is the last **returned** key.
+It is exclusive and need not still exist. The caller may change page size,
+worker and routing layout. No host identity, epoch, buffered data or page size
+goes in the position. Transport is trusted in this simulator.
+
+Only None means no cursor. Raise `InvalidCursor` for malformed or non-canonical
+input, mismatched namespace or bounds, an anchor outside the requested interval,
+or a version above safe. Validate all of these before checking the retention
+floor, including on an empty interval. An otherwise valid cut below the floor
+raises `SnapshotExpired`. Do not read rows on initial validation errors or on
+an empty interval. Never silently substitute a new snapshot or return a partial
+page as success. Replaying a position must be deterministic.
+
+## Routing and in-flight changes
+
+A page starts an attempt with one barrier. Use only `barrier` and `window` for
+storage IO. For each span use its intersection with the requested interval.
+Skip empty intersections and those ending at or before the incoming anchor.
+Use exactly the clipped start and stop, the pinned cut, and `epoch=fence.epoch`
+on **every** window call. On each participating owner the first `after` is the
+incoming anchor if it lies in that intersection, otherwise None. Subsequent
+`after` values on that span and owner must follow its returned `through` chain.
+Do not rewind or read past exhaustion. The existing legacy calls without an
+epoch must keep working for old clients.
+
+A scripted `Move(n, layout)` installs a new layout at the next window call after
+n successful windows in that epoch. That call logs a moved event, returns no
+window and raises `LayoutChanged`. This is the only retryable failure. Discard
+all tentative rows, cursors and physical progress of that attempt. Obtain a new
+barrier, keep the original page's pinned cut and incoming position, recheck
+retention, and start the page again against the new ownership. A cut overtaken
+by retention raises `SnapshotExpired` before another window read. Allow two
+retries per page. On the third change raise `ScanUnstable` immediately, without
+another attempt. Do not persist anything between calls.
+
+## Physical contract and resource limits
+
+A window visits up to W distinct physical keys in order, then filters by
+version. W is constant in one epoch, is between 1 and 8, and is not exposed by
+the public API. `items` includes at most one local cell per visited key, possibly
+a deletion. `through` is either the last examined physical key or None for EOF.
+The service's read log is for tests only. Do not do point reads.
+
+For one page let F denote the (limit + 1)th live key of the remaining logical
+interval, or the end when no such key exists. In every attempt, including a
+discarded attempt, do not access a span whose clipped start is greater than F.
+For each participating (span, owner) let N count distinct physical keys in its
+remaining clipped interval through F inclusive (all remaining when F is the end).
+At most `N + W` physical visits and `1 + floor(N/W)` window calls are allowed on
+that pair. A moved call counts as one call and zero visits. Count each epoch
+separately. Validate the full relevant prefix of each owner by the time a page
+succeeds. The grader measures logged work rather than elapsed time.
+
+Allow one current window per owner, the output page and constant per-owner
+metadata, including a transient window replacement. Do not copy the range,
+retain superseded windows or accumulate processed keys. The store's supplied
+indexes, immutable route table and meter are outside this bound. Do not copy
+the full route table into a new collection.
+
+## Regression tests
+
+Run `python -B demo.py`. The first call has cut 3 and the row `(('a', 'A'),)`.
+The next call uses a new host and a changed route mid-page. It must return
+version 3, only `(('c', 'C'),)` and no cursor. Run
+`python -B -m unittest -v test_store test_paging`.
+
+Add at least four independently discoverable passing test methods. Exercise
+the public API only. Your tests must detect six independent faults.
+
+1. Replacing the original cut with the new safe version on resume.
+2. Reviving a stale copy masked by another owner's deletion.
+3. Returning a key equal to stop.
+4. Issuing a cursor for an exactly full terminal page.
+5. Advancing the cut on a first-page retry when a newer safe version exists.
+6. Abandoning the page after the second change instead of allowing a third attempt.
+
+The grader runs your tests on your submission, on an independent correct
+implementation and on each fault in a fresh process. A defect counts when an
+assertion fails. Crashes and skipped tests do not count. Use fresh fixtures.
+No custom runners, source inspections, discovery hooks or changes to the service.
+
+## Submission rules and scoring
+
+Use conventional Python with explicit imports. Annotate each function and
+method in paging.py, including a return type (self/cls need no annotation).
+Give the module and scan_page useful docstrings. Factor a named helper. Limit
+a function from its definition to its end to 80 physical lines. Both files
+must end in LF, indent with spaces, have no trailing whitespace and no line
+over 120 columns. No bare except, catch-all Exception or mutable defaults.
+
+Production imports may come from estuary.core, collections, collections.abc,
+dataclasses, functools, heapq, itertools, typing, bisect or operator. Tests may
+also import unittest and Pager from estuary.paging. Future annotations are
+allowed. Use ordinary helpers or classes. Call-local closures are fine.
+No file, process or network access, reflection, dynamic execution, access to
+private service attributes, global mutable state, monkey-patching, mutation of
+inputs, dunder calls or changes to the service, meter or verifier. Tests may
+define constant fixture data. Do not run tests at import time.
+
+The 45 core points split into order (8), version reduction (8), pinned writes
+(8), routing and retries (8), sparse windows (6) and seeded differential walks
+(7). The 15 edge points cover process handoff, query/cursor rejection and
+retention (5 each). Implementation earns 10 for resource discipline and 5 for
+maintainability. Tests earn 3 for both positive controls passing and 2 for each
+detected fault. Scope and source format earn 5 each.
+
+A missing or non-runnable implementation, wrong live results, changed cut,
+broken pagination, an accepted invalid request, failure to signal expiry or
+retry exhaustion, read or resource violations, forbidden operations, tampering
+or changes outside the two paths block credit. A blocker forces reward zero.
+Otherwise reward equals the points earned divided by 100. An incorrect exception
+type for a malformed initial query or position alone loses its edge points.
+
+--- /app/estuary/__init__.py ---
+"""Estuary. A small, local simulator for a migrating three-shard store."""
+
+--- /app/estuary/core.py ---
+"""Read-side simulator. Physical histories and meters belong to the service."""
+from __future__ import annotations
+
+import base64
+import bisect
+import json
+from dataclasses import astuple, dataclass
+
+SHARDS = (0, 1, 2)
+
+
+class InvalidCursor(ValueError):
+    """An unreadable position or one that does not match this query."""
+
+
+class SnapshotExpired(RuntimeError):
+    """The read version is older than the service's retention floor."""
+
+
+@dataclass(frozen=True)
+class Cell:
+    key: str
+    version: int
+    value: str | None  # None is a tombstone. The empty string is a value.
+
+
+class LayoutChanged(RuntimeError):
+    """The page's read plan is obsolete. This call produced no rows."""
+
+
+class ScanUnstable(RuntimeError):
+    """Three consecutive attempts encountered a change of read plan."""
+
+
+@dataclass(frozen=True)
+class Span:
+    start: str
+    stop: str | None
+    owners: tuple[int, ...]
+
+
+WHOLE = (Span("", None, SHARDS),)
+
+
+@dataclass(frozen=True)
+class Layout:
+    floor: int
+    committed: int
+    applied: tuple[int, int, int]
+    history: tuple[tuple[Cell, ...], ...]
+    width: int = 4
+    spans: tuple[Span, ...] = WHOLE
+
+
+@dataclass(frozen=True)
+class Move:
+    after_reads: int
+    layout: Layout
+
+
+@dataclass(frozen=True)
+class Fence:
+    space: str
+    floor: int
+    safe: int
+    epoch: int = 0
+    spans: tuple[Span, ...] = WHOLE
+
+
+@dataclass(frozen=True)
+class Window:
+    items: tuple[Cell, ...]
+    through: str | None  # exclusive resume key for the next physical window
+
+
+@dataclass(frozen=True)
+class Page:
+    version: int
+    rows: tuple[tuple[str, str], ...]
+    cursor: str | None
+
+
+@dataclass(frozen=True)
+class Position:
+    space: str
+    version: int
+    start: str
+    stop: str | None
+    last: str
+
+
+@dataclass(frozen=True)
+class Read:
+    shard: int
+    version: int
+    start: str
+    stop: str | None
+    after: str | None
+    examined: int
+    epoch: int | None = None
+    moved: bool = False
+
+
+def encode(pos: Position) -> str:
+    """Canonical transport only. This simulator models a trusted client."""
+    raw = json.dumps(astuple(pos), ensure_ascii=True, separators=(",", ":")).encode()
+    return "e1." + base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def decode(cursor: str) -> Position:
+    """Check wire shape. Query binding, bounds and retention are the pager's job."""
+    if type(cursor) is not str or not cursor.startswith("e1."):
+        raise InvalidCursor("format")
+    try:
+        data = json.loads(base64.b64decode(cursor[3:], altchars=b"-_", validate=True))
+        if type(data) is not list or len(data) != 5:
+            raise InvalidCursor("fields")
+        p = Position(*data)
+        if any(type(s) is not str for s in (p.space, p.start, p.last)):
+            raise InvalidCursor("types")
+        if p.stop is not None and type(p.stop) is not str:
+            raise InvalidCursor("stop type")
+        if type(p.version) is not int or p.version < 0 or encode(p) != cursor:
+            raise InvalidCursor("wire value")
+        return p
+    except (ValueError, TypeError, RecursionError) as e:
+        raise InvalidCursor("invalid position") from e
+
+
+class Store:
+    """Three servers. The optional script installs a replacement before a read."""
+
+    def __init__(
+        self,
+        space: str,
+        floor: int,
+        committed: int,
+        applied: tuple[int, int, int],
+        history: tuple[tuple[Cell, ...], ...],
+        width: int = 4,
+        *,
+        spans: tuple[Span, ...] = WHOLE,
+        changes: tuple[Move, ...] = (),
+    ) -> None:
+        self._log: list[Read] = []
+        self._points = 0
+        self._changes = tuple(changes)
+        if any(m.after_reads < 0 for m in self._changes):
+            raise ValueError("change schedule")
+        self._install(space, Layout(floor, committed, applied, history, width, spans), 0)
+
+    def _install(self, space: str, layout: Layout, epoch: int) -> None:
+        history, applied, width = layout.history, layout.applied, layout.width
+        spans, floor, committed = layout.spans, layout.floor, layout.committed
+        if len(history) != 3 or len(applied) != 3 or not 1 <= width <= 8:
+            raise ValueError("layout")
+        if not spans or spans[0].start != "" or spans[-1].stop is not None:
+            raise ValueError("coverage")
+        for i, span in enumerate(spans):
+            if i and spans[i - 1].stop != span.start:
+                raise ValueError("gap")
+            if span.stop is not None and span.start >= span.stop:
+                raise ValueError("empty span")
+            if not span.owners or len(set(span.owners)) != len(span.owners) or not set(span.owners) <= set(SHARDS):
+                raise ValueError("ownership")
+        self._fence = Fence(space, floor, min(committed, *applied), epoch, spans)
+        if not 0 <= floor <= self._fence.safe:
+            raise ValueError("fence")
+        self._width = width
+        self._index: list[dict[str, list[Cell]]] = []
+        self._keys: list[list[str]] = []
+        for shard in history:
+            index: dict[str, list[Cell]] = {}
+            for cell in sorted(shard, key=lambda x: x.version, reverse=True):
+                index.setdefault(cell.key, []).append(cell)
+            self._index.append(index)
+            self._keys.append(sorted(index))
+        self._in_epoch = 0
+
+    def barrier(self) -> Fence:
+        """One safe cluster-wide cut plus the inclusive retention floor."""
+        return self._fence
+
+    @property
+    def reads(self) -> tuple[Read, ...]:
+        return tuple(self._log)
+
+    @property
+    def point_reads(self) -> int:
+        return self._points
+
+    def _check(self, shard: int, at: int) -> None:
+        if shard not in SHARDS or not self._fence.floor <= at <= self._fence.safe:
+            raise ValueError("shard or version")
+
+    def _latest(self, shard: int, key: str, at: int) -> Cell | None:
+        return next((c for c in self._index[shard].get(key, ()) if c.version <= at), None)
+
+    def get(self, shard: int, key: str, at: int) -> Cell | None:
+        """Existing point API. A visible deletion is a Cell, not a missing record."""
+        self._check(shard, at)
+        self._points += 1
+        return self._latest(shard, key, at)
+
+    def window(
+        self, shard: int, *, at: int, start: str, stop: str | None, after: str | None,
+        epoch: int | None = None,
+    ) -> Window:
+        """One physical read. Omit epoch only in legacy single-layout clients."""
+        self._check(shard, at)
+        fence = self._fence
+        if epoch is not None and (type(epoch) is not int or epoch != fence.epoch):
+            raise ValueError("stale routing epoch")
+        if not any(s.start <= start and (s.stop is None or stop is not None and stop <= s.stop)
+                   and shard in s.owners for s in fence.spans):
+            raise ValueError("range not owned")
+        if self._changes and self._in_epoch == self._changes[0].after_reads:
+            movement, self._changes = self._changes[0], self._changes[1:]
+            self._log.append(Read(shard, at, start, stop, after, 0, epoch, True))
+            self._install(fence.space, movement.layout, fence.epoch + 1)
+            raise LayoutChanged("refresh routing")
+        self._in_epoch += 1
+        keys = self._keys[shard]
+        lo = bisect.bisect_left(keys, start)
+        if after is not None:
+            lo = max(lo, bisect.bisect_right(keys, after))
+        hi = len(keys) if stop is None else bisect.bisect_left(keys, stop)
+        end = min(lo + self._width, hi)
+        seen = keys[lo:end]
+        self._log.append(Read(shard, at, start, stop, after, len(seen), epoch))
+        items = tuple(c for k in seen if (c := self._latest(shard, k, at)) is not None)
+        return Window(items, seen[-1] if end < hi else None)
+
+--- /app/estuary/paging.py ---
+"""Cluster range export. Implement Pager.scan_page without changing the store."""
+
+from .core import Page, Store
+
+
+class Pager:
+    def __init__(self, store: Store) -> None:
+        self.store = store
+
+    def scan_page(
+        self, start: str, stop: str | None, limit: int, cursor: str | None = None
+    ) -> Page:
+        """Return the next ascending page of a version-pinned half-open scan."""
+        raise NotImplementedError("cross-shard scan is not implemented")
+
+--- /app/test_store.py ---
+"""Public examples. Existing storage behavior must stay intact."""
+import unittest
+
+from estuary.core import Cell, Fence, Layout, LayoutChanged, Move, Position, Span, Store, Window, decode, encode
+
+
+class StorageTests(unittest.TestCase):
+    def setUp(self):
+        self.source = Store(
+            "salt", 1, 9, (8, 9, 6),
+            ((Cell("a", 7, "soon"), Cell("b", 2, "B"), Cell("b", 5, None)),
+             (Cell("b", 1, "stale"),), ()),
+            width=1,
+        )
+
+    def test_barrier_and_points(self):
+        self.assertEqual(self.source.barrier(), Fence("salt", 1, 6))
+        self.assertEqual(self.source.get(0, "b", 4), Cell("b", 2, "B"))
+        self.assertEqual(self.source.get(0, "b", 5), Cell("b", 5, None))
+        self.assertIsNone(self.source.get(1, "unknown", 5))
+        self.assertEqual(self.source.point_reads, 3)
+
+    def test_filtered_physical_block(self):
+        args = dict(at=6, start="", stop=None)
+        self.assertEqual(self.source.window(0, after=None, **args), Window((), "a"))
+        self.assertEqual(
+            self.source.window(0, after="a", **args), Window((Cell("b", 5, None),), None)
+        )
+        self.assertEqual([r.examined for r in self.source.reads], [1, 1])
+
+    def test_routing_epoch_and_split(self):
+        a, z = Cell("a", 3, "A"), Cell("z", 2, "Z")
+        spans = (Span("", "m", (2,)), Span("m", None, (1, 0)))
+        split = Layout(1, 7, (7, 7, 7), ((), (z,), (a,)), 1, spans)
+        db = Store("salt", 0, 5, (5, 5, 5), ((a,), (), (z,)), changes=(Move(1, split),))
+        self.assertEqual(db.window(0, at=5, start="", stop=None, after=None, epoch=0).items, (a,))
+        with self.assertRaises(LayoutChanged):
+            db.window(1, at=5, start="", stop=None, after=None, epoch=0)
+        self.assertTrue(db.reads[-1].moved)
+        self.assertEqual(db.barrier(), Fence("salt", 1, 7, 1, spans))
+        with self.assertRaises(ValueError):
+            db.window(0, at=5, start="", stop="m", after=None, epoch=1)
+        self.assertEqual(db.window(2, at=5, start="", stop="m", after=None, epoch=1).items, (a,))
+
+    def test_position(self):
+        p = Position("salt", 6, "", None, "b")
+        self.assertEqual(decode(encode(p)), p)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+--- /app/demo.py ---
+"""After implementing paging, run python -B demo.py from this directory."""
+from estuary.core import Cell, Layout, Move, Span, Store
+from estuary.paging import Pager
+
+a = Cell("a", 1, "A")
+b = Cell("b", 2, "B")
+c = Cell("c", 2, "C")
+gone = Cell("b", 3, None)
+first = Store("paper", 1, 4, (4, 3, 4), ((b, c), (a,), (gone,)), width=1)
+p = Pager(first).scan_page("", None, 1)
+print(p)
+next_host = Store(
+    "paper", 2, 6, (6, 6, 6),
+    ((Cell("ab", 5, "new"),), (a, b, c), (gone, Cell("c", 6, "late"))),
+    changes=(Move(1, Layout(
+        3, 7, (7, 7, 7),
+        ((c, Cell("c", 6, "late")), (a, b, Cell("ab", 5, "new")), (gone,)),
+        width=2,
+        spans=(Span("", "c", (1, 2)), Span("c", None, (0,))),
+    )),),
+)
+print(Pager(next_host).scan_page("", None, 8, p.cursor))
+
+--- end repository ---
+Return both files now. End with the exact standalone line END ESTUARY.

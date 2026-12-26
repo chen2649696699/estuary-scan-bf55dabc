@@ -1,0 +1,14 @@
+name,version,role,source,license_or_terms,license_reference,bundled
+CPython,3.12.16,task runtime and standard library,https://www.python.org/downloads/release/python-31216/,PSF-2.0 and included notices,https://docs.python.org/3.12/license.html,no
+Docker Official Image python,3.12.16-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2,base image reference,https://hub.docker.com/_/python,MIT packaging and individual package licenses,https://github.com/docker-library/python/blob/master/LICENSE,no
+Debian,12.15,base distribution,https://www.debian.org/releases/bookworm/,per-package licenses,https://www.debian.org/legal/licenses/,no
+dash,0.5.12-2,POSIX shell in image,https://packages.debian.org/bookworm/dash,BSD-3-Clause and component notices,/usr/share/doc/dash/copyright in the referenced image,no
+Bash,5.2.15-2+b13,Harbor shell in image,https://packages.debian.org/bookworm/bash,GPL-3.0-or-later and component notices,/usr/share/doc/bash/copyright in the referenced image,no
+Harbor,0.31.0,optional task orchestrator,https://pypi.org/project/harbor/0.31.0/,Apache-2.0,https://github.com/harbor-framework/harbor/blob/main/LICENSE,no
+Docker Engine,29.1.3,container tests,https://github.com/moby/moby,Apache-2.0 and component notices,https://github.com/moby/moby/blob/master/LICENSE,no
+Docker Compose,2.40.3,Harbor Docker backend,https://github.com/docker/compose,Apache-2.0,https://github.com/docker/compose/blob/main/LICENSE,no
+GOST,3.3.3,Harbor network policy sidecar base,https://github.com/go-gost/gost,MIT and image component notices,https://github.com/go-gost/gost/blob/v3.3.3/LICENSE,no
+Git,2.56.0,optional patch check,https://git-scm.com/,GPL-2.0 and component notices,https://github.com/git/git/blob/master/COPYING,no
+OpenAI Codex,GPT-6,authoring assistance,https://openai.com/codex/,applicable OpenAI terms,https://openai.com/policies/terms-of-use/,no
+Google Antigravity CLI,1.6.4,isolated model trials and separate Gemini Neon XHigh review,https://antigravity.google/,Google Antigravity additional terms,https://antigravity.google/terms,no
+Gemini Hydrogen and Helium,XHigh and Medium per recorded CLI model IDs,one original response per setting,https://antigravity.google/,Google Terms of Service on generated content,https://policies.google.com/terms?hl=en,answer records only

@@ -1,0 +1,70 @@
+path,bytes,sha256,provenance,source_or_version,rights_in_RIGHTS_md,purpose
+DESIGN.md,6261,b4861b85d331e92ef65ae6c5920cfa927cfb14c7a7ef2a7a4c371c905628719c,original,Estuary 1.0,order,specification or accompanying documentation
+README.md,6679,fba52a46359765e34eed5d22feb8ccec137af0323ca803565de6e7e29ca56881,original,Estuary 1.0,order,specification or accompanying documentation
+RIGHTS.md,3921,4d6584f13dba093b0394d487460b0434ba5fbbda9f8f284330df4a8cfc64c958,original,Estuary 1.0,order,specification or accompanying documentation
+RUBRIC.md,12433,899efe272bf3145e118d335761254b8daf1d066e6763bf98ea1f5d1a22872d1a,original,Estuary 1.0,order,specification or accompanying documentation
+TRIAL.md,6354,a018917453289f748114d4cc2e4e15af7a684524097441a2924c820e5059bd0f,original,Estuary 1.0,order,specification or accompanying documentation
+dependencies.csv,2327,6a5c4a8044d5ca200021e09c442f4fee713673b413de075833fb329758ede4af,original,Estuary 1.0,order,specification or accompanying documentation
+estuary-scan/environment/.dockerignore,64,a09d489df0326f1ca06e7b9373893e14b9c2e3057b817de201643f2f1b5da98b,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/Dockerfile,303,73a4eaa46190659803a9f205ac7fe3c04057bc068245faeaced1cdb7105fab30,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/worktree/demo.py,781,6f154268ae0e0e22efbd7bf4636ac0ee6f961a5e0d522a767e40607124e762ec,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/worktree/estuary/__init__.py,75,c68137e9b992d7ebb00c1bb2593d3e16ca12c815a18b9578d4a4897ce78d3b6a,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/worktree/estuary/core.py,7773,d56bf3afa37cd2a216a794ef6f8a46f578280d314ada1ba8c91e10bcc059a130,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/worktree/estuary/paging.py,472,7dd504d8aef63aff155eb82db1822f4eb6d1ee47dd472d5d8ac36feb0b3ba665,original,Estuary 1.0,order,starting environment
+estuary-scan/environment/worktree/test_store.py,2257,ccf1ed301226fdf1cbe71f8674606f064607671f632cdf52bd369aeb3c6e496d,original,Estuary 1.0,order,starting environment
+estuary-scan/instruction.md,9317,59e84f2a329ee2374dd8ee0645a7fcc94257557d1a58ad3bef9fa486c76b13df,original,Estuary 1.0,order,specification or accompanying documentation
+estuary-scan/solution/paging.py,4692,b847079956f03d9c3e61bc2e61fdf1b507ed702880ed12eb3cd36147abd49fc0,original,Estuary 1.0,order,reference implementation or tests
+estuary-scan/solution/solve.sh,212,a286c4d43dac1062942a5a15a33e15adb0187f54bee66905efd3995c0500b979,original,Estuary 1.0,order,reference implementation or tests
+estuary-scan/solution/test_paging.py,5118,fb66f23058a2f51f25f4933bd16736f227268e6685c1cbe4e43a88e64ceef28a,original,Estuary 1.0,order,reference implementation or tests
+estuary-scan/task.toml,565,fab69af0283ae07370d9d703d1bb9631c77f5919957124c0205ff23b61cf5557,original,Estuary 1.0,order,specification or accompanying documentation
+estuary-scan/tests/baseline.json,353,2ec0675cb6c209614cbc0b91a36b26fc6be0692182b0bd95ebb0f4e11e85d7c5,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/cases.py,10914,292fdaf202de62ee05c1d4183eb5a36d6579c75a503626fdea25e41e63132091,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/events.json,2950,8872bdb2e7c60496b226980d8489387c15c298afe2b59895555f58ce19de2153,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/grade.py,11371,682475d1abec1549d5b662e6928a4feb4afbb95c697e6dd4717edc28a6f2500a,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/policy.py,15017,941586edc56466edecd8cf035456e21c8b9aefe29de8e4062c266f1597ad1bf8,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/probes.py,4255,f153254529cd0d56adda02a14619b65fcfe59943d83a2947d3978516594be0fd,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/retention_probe.py,4088,f63151593155dea0cbd73213e74d82cc2e07a4f72226a1d9f44e243d5106ca72,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/spec.py,9994,1b1ffb53f384586c5616d558b14cee82fa3a61970fb8b9637343d8da3aaf6c93,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/test.sh,213,c35c1a12277d3f80c0cfc1897a5dd8b5a6491c3a2e364804d35d4976dc70f652,original,Estuary 1.0,order,synthetic events or scorer
+estuary-scan/tests/worker.py,4700,8acb64e6ca2b04f3d7e4974f9c5003b3d8ef344befe7fe71fc0f310286928768,original,Estuary 1.0,order,synthetic events or scorer
+evidence/cuts.csv,946,f960cb8c671e8f73ac14ea84adeda8cddb33c71fa67dba07c6417ea78267e257,generated records,CPython 3.12.16,order,replay or test result
+evidence/harbor-stdout.txt,1063,ebc8059b50d68d343cb51d625e4c82fc4971cc249483b2f415ebdb87dcb99cf2,observations,Harbor 0.31.0,order,selected fields from isolated runs
+evidence/harbor.json,865,dff092f82f0f31f71e2c4461e3976e74f86eaea1898483d20857d20934ca19d7,observations,Harbor 0.31.0,order,selected fields from isolated runs
+evidence/matrix.csv,4721,4d246f72d03a5b90fefd38519b1228ce4c665f5e72c4dd9b600d420517708a53,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/helium/metadata.json,573,14f8dcbc3b5980fc1fec1be125794acf7cb9a859e108edc8a8786ab508dd310f,selected CLI fields and measured digests,Antigravity CLI 1.6.4,order,trial identity
+evidence/model/helium/pages.csv,20821,ebde3029bc1e30f0773db6a0735291be61d5907f2037801fc968bd3d1c43f646,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/helium/response.txt,17473,bb51d1bdc27dacb1040195f2cd1cb18ee954a1adc028b9ef4ce7bc36c8e106bc,generated evaluation output,gemini-helium-xhigh,trial,verbatim model answer
+evidence/model/helium/score.csv,288,a81cc84ec090174c9b36762380280251774fbefee7f99e8fc353c43e710e2a43,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/helium/score.json,4646,dee964a526e19dd2f244514833938acd6c3a94c0268dd7dc72f56efb0c5435f4,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/heliummed/metadata.json,575,3aca33087b5062647378b3061584bc61e42fef25218833b9e8c189562ae8483f,selected CLI fields and measured digests,Antigravity CLI 1.6.4,order,trial identity
+evidence/model/heliummed/pages.csv,20821,ebde3029bc1e30f0773db6a0735291be61d5907f2037801fc968bd3d1c43f646,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/heliummed/response.txt,11515,df20084d5aa7340a671d002240203b9289e967023795c4f105dc324943412ac8,generated evaluation output,gemini-helium-medium,trial,verbatim model answer
+evidence/model/heliummed/score.csv,288,a81cc84ec090174c9b36762380280251774fbefee7f99e8fc353c43e710e2a43,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/heliummed/score.json,4072,c3d027c5867b63bb3cba88053074d8ec2afb6ace2c24081400f687dab79db3eb,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogen/metadata.json,581,fae07277fdd9fc8d65019f33e70b3d90ae15fc522eca98a3e7bbbfff6f83659d,selected CLI fields and measured digests,Antigravity CLI 1.6.4,order,trial identity
+evidence/model/hydrogen/pages.csv,20821,ebde3029bc1e30f0773db6a0735291be61d5907f2037801fc968bd3d1c43f646,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogen/response.txt,18270,8d7ae539fa3a446d12e0e10bbd87f0d264b22a50d0067ea2485cd0cf215cd29e,generated evaluation output,gemini-4-hydrogen-xhigh,trial,verbatim model answer
+evidence/model/hydrogen/score.csv,288,a81cc84ec090174c9b36762380280251774fbefee7f99e8fc353c43e710e2a43,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogen/score.json,4411,cf04c7cc5fb7fc180d4f0a331bc4a2cfe5c04a0f507def260dc7f808fa5cc8a7,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogenmed/metadata.json,583,ff686068c5d5691fcec5b8d0aab42294ce8c37586e3719b84681261acccaa8b9,selected CLI fields and measured digests,Antigravity CLI 1.6.4,order,trial identity
+evidence/model/hydrogenmed/pages.csv,20877,7a8ae82d4117dc29c8174ab4d626d1f878dad85ae1acd159a1444288d6e46bc7,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogenmed/response.txt,12496,c83cfc0ae7770fa6d1cca3e6f60d44c72d0c9971d26febfdacba95a3e1892bf2,generated evaluation output,gemini-4-hydrogen-medium,trial,verbatim model answer
+evidence/model/hydrogenmed/score.csv,287,d9cfc6577b2cfd9a7d1d6b9cd86610beeb4d446f364001d0da08f6141ddd8537,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/hydrogenmed/score.json,65132,fcb38ef556a6113e93d978fbfbb127658701626638c7a17a5b66e0b35e197757,generated records,CPython 3.12.16,order,replay or test result
+evidence/model/input.txt,21714,fb96425412b126e22715ed0de7ca136d17783824a04006829bcc479608d554b6,generated from learner files,verify/build_prompt.py,order,frozen model input
+evidence/reference/pages.csv,20821,ebde3029bc1e30f0773db6a0735291be61d5907f2037801fc968bd3d1c43f646,generated records,CPython 3.12.16,order,replay or test result
+evidence/reference/score.csv,288,a81cc84ec090174c9b36762380280251774fbefee7f99e8fc353c43e710e2a43,generated records,CPython 3.12.16,order,replay or test result
+evidence/reference/score.json,4274,367f531235ce20c7bc044cf7e0a2c380d7f55876472c7fc0e69e54179e0939a5,generated records,CPython 3.12.16,order,replay or test result
+evidence/run.txt,4495,487fabe1034e1f757905ed5f2e86b76833748f216a94a1411874710148d32553,generated records,CPython 3.12.16,order,replay or test result
+evidence/stress.json,884,a4de9198cf31764560c23c9a1624d4a746c472952e54d961e31a401f292e5880,generated records,CPython 3.12.16,order,replay or test result
+evidence/witness.json,8565,fb08ce70d449f42662b89d43281c435899114dde238196198996bfec6c0073f6,generated records,CPython 3.12.16,order,replay or test result
+reference.patch,10553,bedeb3c95956d17a5b052a5fb57c86068d12b7dc001aa923313b0e126658b41e,generated from original sources,verify/manifest.py,order,reference diff
+verify/accept.py,2838,c9f0aaff35059710f2fca23f6e65a51e89f0e4a46f8cca8142267c01622edbff,original,Estuary 1.0,order,audit utility
+verify/build_prompt.py,1673,a6ef1359b22c7d52f8f8409138382003b4e61487eb4389c107fdd26f71b99156,original,Estuary 1.0,order,audit utility
+verify/calibrate.py,16232,1b9c7c565ff24d00c43ee383e4d2d4d2773215ed2396407997f92dd2e4a57245,original,Estuary 1.0,order,audit utility
+verify/cuts.py,1396,3de730020ec30f33d027d40203cf402913ace90dac206f4ce28240e706e511da,original,Estuary 1.0,order,audit utility
+verify/export.py,765,f71a9721e6558fa1aff2975d027fecd143363c3190ecccee138046139a0d0716,original,Estuary 1.0,order,audit utility
+verify/extract.py,2228,3b355bcc1ebc288c31a85140ff2d4538c0fc196e258627a99632823d9cb8320c,original,Estuary 1.0,order,audit utility
+verify/manifest.py,3624,3e2a08dadd9809dcad18576144c649a883df42adf779c7285705fb565c636a5e,original,Estuary 1.0,order,audit utility
+verify/stress.py,3903,7d47db7868fcb96e07aacc6da7598ec3fa00323fb91ad25f2e98ae29b87c86a7,original,Estuary 1.0,order,audit utility
+verify/witness.py,2032,28dd4d983a164bd123da7584920d68c3acb6056f82a9bf1ddf490e67b11bf3fa,original,Estuary 1.0,order,audit utility

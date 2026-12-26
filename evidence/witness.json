@@ -1,0 +1,502 @@
+{
+  "reference": [
+    {
+      "request": {
+        "image": {
+          "space": "x",
+          "floor": 0,
+          "committed": 2,
+          "applied": [
+            1,
+            2,
+            2
+          ],
+          "width": 1,
+          "history": [
+            [
+              [
+                "a",
+                1,
+                "A"
+              ],
+              [
+                "b",
+                1,
+                "B"
+              ]
+            ],
+            [
+              [
+                "y",
+                2,
+                "Y"
+              ],
+              [
+                "z",
+                2,
+                "Z"
+              ]
+            ],
+            []
+          ]
+        },
+        "args": [
+          "",
+          null,
+          1,
+          null
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ=="
+      },
+      "frontier": "b",
+      "actual": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ==",
+        "reads": [
+          [
+            0,
+            1,
+            "",
+            null,
+            null,
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            null,
+            1,
+            0,
+            false
+          ],
+          [
+            2,
+            1,
+            "",
+            null,
+            null,
+            0,
+            0,
+            false
+          ],
+          [
+            0,
+            1,
+            "",
+            null,
+            "a",
+            1,
+            0,
+            false
+          ]
+        ],
+        "points": 0
+      },
+      "violation": null,
+      "detail": null,
+      "failing_strict_subsets": 0
+    },
+    {
+      "request": {
+        "image": {
+          "space": "x",
+          "floor": 0,
+          "committed": 2,
+          "applied": [
+            1,
+            2,
+            2
+          ],
+          "width": 1,
+          "history": [
+            [
+              [
+                "a",
+                1,
+                "A"
+              ],
+              [
+                "b",
+                1,
+                "B"
+              ]
+            ],
+            [
+              [
+                "y",
+                2,
+                "Y"
+              ],
+              [
+                "z",
+                2,
+                "Z"
+              ]
+            ],
+            []
+          ]
+        },
+        "args": [
+          "",
+          null,
+          1,
+          "e1.WyJ4IiwxLCIiLG51bGwsIjAiXQ=="
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ=="
+      },
+      "frontier": "b",
+      "actual": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ==",
+        "reads": [
+          [
+            0,
+            1,
+            "",
+            null,
+            "0",
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            "0",
+            1,
+            0,
+            false
+          ],
+          [
+            2,
+            1,
+            "",
+            null,
+            "0",
+            0,
+            0,
+            false
+          ],
+          [
+            0,
+            1,
+            "",
+            null,
+            "a",
+            1,
+            0,
+            false
+          ]
+        ],
+        "points": 0
+      },
+      "violation": null,
+      "detail": null,
+      "failing_strict_subsets": 0
+    }
+  ],
+  "hydrogenmed": [
+    {
+      "request": {
+        "image": {
+          "space": "x",
+          "floor": 0,
+          "committed": 2,
+          "applied": [
+            1,
+            2,
+            2
+          ],
+          "width": 1,
+          "history": [
+            [
+              [
+                "a",
+                1,
+                "A"
+              ],
+              [
+                "b",
+                1,
+                "B"
+              ]
+            ],
+            [
+              [
+                "y",
+                2,
+                "Y"
+              ],
+              [
+                "z",
+                2,
+                "Z"
+              ]
+            ],
+            []
+          ]
+        },
+        "args": [
+          "",
+          null,
+          1,
+          null
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ=="
+      },
+      "frontier": "b",
+      "actual": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ==",
+        "reads": [
+          [
+            0,
+            1,
+            "",
+            null,
+            null,
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            null,
+            1,
+            0,
+            false
+          ],
+          [
+            2,
+            1,
+            "",
+            null,
+            null,
+            0,
+            0,
+            false
+          ],
+          [
+            0,
+            1,
+            "",
+            null,
+            "a",
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            "y",
+            1,
+            0,
+            false
+          ]
+        ],
+        "points": 0
+      },
+      "violation": "budget-shard-1",
+      "detail": {
+        "shard": 1,
+        "start": "",
+        "stop": null,
+        "examined": 2,
+        "cap": 1,
+        "calls": 2,
+        "call_cap": 1
+      },
+      "failing_strict_subsets": 0
+    },
+    {
+      "request": {
+        "image": {
+          "space": "x",
+          "floor": 0,
+          "committed": 2,
+          "applied": [
+            1,
+            2,
+            2
+          ],
+          "width": 1,
+          "history": [
+            [
+              [
+                "a",
+                1,
+                "A"
+              ],
+              [
+                "b",
+                1,
+                "B"
+              ]
+            ],
+            [
+              [
+                "y",
+                2,
+                "Y"
+              ],
+              [
+                "z",
+                2,
+                "Z"
+              ]
+            ],
+            []
+          ]
+        },
+        "args": [
+          "",
+          null,
+          1,
+          "e1.WyJ4IiwxLCIiLG51bGwsIjAiXQ=="
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ=="
+      },
+      "frontier": "b",
+      "actual": {
+        "version": 1,
+        "rows": [
+          [
+            "a",
+            "A"
+          ]
+        ],
+        "cursor": "e1.WyJ4IiwxLCIiLG51bGwsImEiXQ==",
+        "reads": [
+          [
+            0,
+            1,
+            "",
+            null,
+            "0",
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            "0",
+            1,
+            0,
+            false
+          ],
+          [
+            2,
+            1,
+            "",
+            null,
+            "0",
+            0,
+            0,
+            false
+          ],
+          [
+            0,
+            1,
+            "",
+            null,
+            "a",
+            1,
+            0,
+            false
+          ],
+          [
+            1,
+            1,
+            "",
+            null,
+            "y",
+            1,
+            0,
+            false
+          ]
+        ],
+        "points": 0
+      },
+      "violation": "budget-shard-1",
+      "detail": {
+        "shard": 1,
+        "start": "",
+        "stop": null,
+        "examined": 2,
+        "cap": 1,
+        "calls": 2,
+        "call_cap": 1
+      },
+      "failing_strict_subsets": 0
+    }
+  ]
+}

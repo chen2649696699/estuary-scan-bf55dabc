@@ -1,0 +1,145 @@
+Native test run | Darwin arm64 | fresh temporary directory D
+
+$ python3.12 -V
+Python 3.12.16
+
+$ python3.12 -B verify/build_prompt.py --sha256
+fb96425412b126e22715ed0de7ca136d17783824a04006829bcc479608d554b6
+
+$ cp -R estuary-scan/environment/worktree "$D/ref"
+
+$ sh estuary-scan/solution/solve.sh "$D/ref"
+
+$ python3.12 -I -S -B estuary-scan/tests/grade.py "$D/ref" "$D/ref-result"
+{"raw_points": 100, "blockers": [], "reward": 1.0}
+
+$ (cd "$D/ref" && python3.12 -B -m unittest -v test_store test_paging)
+test_barrier_and_points (test_store.StorageTests.test_barrier_and_points) ... ok
+test_filtered_physical_block (test_store.StorageTests.test_filtered_physical_block) ... ok
+test_position (test_store.StorageTests.test_position) ... ok
+test_routing_epoch_and_split (test_store.StorageTests.test_routing_epoch_and_split) ... ok
+test_bad_binding_precedes_expiry (test_paging.PagingTests.test_bad_binding_precedes_expiry) ... ok
+test_cut_survives_move_and_edited_values (test_paging.PagingTests.test_cut_survives_move_and_edited_values) ... ok
+test_deletion_beats_a_stale_copy (test_paging.PagingTests.test_deletion_beats_a_stale_copy) ... ok
+test_do_not_chase_a_future_only_tail (test_paging.PagingTests.test_do_not_chase_a_future_only_tail) ... ok
+test_empty_range_is_not_an_escape_from_validation (test_paging.PagingTests.test_empty_range_is_not_an_escape_from_validation) ... ok
+test_exact_terminal_page_even_with_deleted_tail (test_paging.PagingTests.test_exact_terminal_page_even_with_deleted_tail) ... ok
+test_exactly_two_changes_are_allowed (test_paging.PagingTests.test_exactly_two_changes_are_allowed) ... ok
+test_expiry_during_retry (test_paging.PagingTests.test_expiry_during_retry) ... ok
+test_filtered_block_and_empty_key (test_paging.PagingTests.test_filtered_block_and_empty_key) ... ok
+test_gap_before_visible_key_is_not_exhaustion (test_paging.PagingTests.test_gap_before_visible_key_is_not_exhaustion) ... ok
+test_half_open_and_sorted (test_paging.PagingTests.test_half_open_and_sorted) ... ok
+test_split_mid_page_keeps_first_cut (test_paging.PagingTests.test_split_mid_page_keeps_first_cut) ... ok
+test_third_change_aborts (test_paging.PagingTests.test_third_change_aborts) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+OK
+
+$ (cd "$D/ref" && python3.12 -B demo.py)
+Page(version=3, rows=(('a', 'A'),), cursor='e1.WyJwYXBlciIsMywiIixudWxsLCJhIl0=')
+Page(version=3, rows=(('c', 'C'),), cursor=None)
+
+# Columns are case, raw points, reward, number of distinct blocker codes.
+
+$ python3.12 -B verify/calibrate.py "$D/results"
+starter 5 0.0 13
+reference 100 1.0 0
+second-algorithm 100 1.0 0
+helper-style 100 1.0 0
+hydrogen 100 1.0 0
+helium 100 1.0 0
+hydrogenmed 85 0.0 2
+heliummed 100 1.0 0
+offset 41 0.0 9
+last-key 36 0.0 7
+ignore-delete 54 0.0 6
+retry-cut 55 0.0 5
+short-retry 55 0.0 5
+extra-retry 67 0.0 3
+missing-epoch 90 0.0 1
+silent-expiry 80 0.0 1
+unchecked-empty 80 0.0 1
+keep-keys 90 0.0 1
+bad-priority 95 0.95 0
+full-scan 75 0.0 3
+keep-windows 90 0.0 1
+false-eof 49 0.0 8
+point-read 90 0.0 2
+scope 0 0.0 1
+meter 15 0.0 1
+partial-rejection 95 0.95 0
+no-tests 80 0.8 0
+weak-tests 88 0.88 0
+format 95 0.95 0
+missing-doc 95 0.95 0
+scope-style 100 1.0 0
+plain-retry 100 1.0 0
+no-assert-retry 98 0.98 0
+crash-retry 98 0.98 0
+no-max 85 0.0 2
+bool-limit 70 0.0 2
+copy-routes 90 0.0 1
+aliased-store 15 0.0 1
+module-private 15 0.0 1
+type-alias 100 1.0 0
+mixed-retry 100 1.0 0
+empty-stop 100 1.0 0
+bad-encoding 80 0.8 0
+syntax-tests 80 0.8 0
+subtest-retry 100 1.0 0
+store-alias 15 0.0 1
+string-store 15 0.0 1
+
+$ python3.12 -B verify/stress.py
+{
+  "reference": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "second-algorithm": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "hydrogen": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "helium": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "hydrogenmed": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44453,
+    "physical_keys": 54681,
+    "failures": 0,
+    "first": null
+  },
+  "heliummed": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  }
+}

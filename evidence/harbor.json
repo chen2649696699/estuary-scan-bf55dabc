@@ -1,0 +1,27 @@
+{
+  "harbor": "0.31.0",
+  "engine": "Docker 29.1.3",
+  "compose": "2.40.3",
+  "platform": "linux/amd64",
+  "guest": "CPython 3.12.16",
+  "network_policy": "no-network",
+  "source": "Selected fields from local Harbor trial result.json. Identifiers and host paths omitted.",
+  "runs": {
+    "oracle": {
+      "reward": 1,
+      "reward_valid": true,
+      "exception": false,
+      "started_at": "2026-12-26T15:34:58.479137Z",
+      "finished_at": "2026-12-26T15:35:35.332192Z",
+      "task_checksum": "bf55dabca1819aa3c4f8e1c2e03fe4c65f15bc1074ec29ad988ea477f4cfd884"
+    },
+    "nop": {
+      "reward": 0,
+      "reward_valid": true,
+      "exception": false,
+      "started_at": "2026-12-26T15:35:45.049765Z",
+      "finished_at": "2026-12-26T15:36:19.038774Z",
+      "task_checksum": "bf55dabca1819aa3c4f8e1c2e03fe4c65f15bc1074ec29ad988ea477f4cfd884"
+    }
+  }
+}

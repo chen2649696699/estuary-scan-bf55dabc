@@ -1,0 +1,50 @@
+{
+  "reference": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "second-algorithm": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "hydrogen": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "helium": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  },
+  "hydrogenmed": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44453,
+    "physical_keys": 54681,
+    "failures": 0,
+    "first": null
+  },
+  "heliummed": {
+    "scans": 9216,
+    "pages": 12096,
+    "calls": 44441,
+    "physical_keys": 54669,
+    "failures": 0,
+    "first": null
+  }
+}

@@ -1,0 +1,14 @@
+Linux amd64 | Harbor 0.31.0 | Docker Engine 29.1.3 | Docker Compose 2.40.3 | guest CPython 3.12.16
+The CLI entry point was invoked as a Python module function. TASK is the absolute path to estuary-scan. JOBS is the external log directory. Only verifier stdout and the numeric reward are included below.
+
+$ python3 -B -c 'from harbor.cli.main import app;app()' run -p "$TASK" -a oracle -n 1 --jobs-dir "$JOBS" --job-name qc-omega-oracle --delete -q
+[verifier stdout]
+{"raw_points": 100, "blockers": [], "reward": 1.0}
+[reward]
+1.00
+
+$ python3 -B -c 'from harbor.cli.main import app;app()' run -p "$TASK" -a nop -n 1 --jobs-dir "$JOBS" --job-name qc-omega-nop --delete -q
+[verifier stdout]
+{"raw_points": 5, "blockers": ["lifetime-or-tail", "missing-signal:ScanUnstable", "missing-signal:SnapshotExpired", "reads:aborted-epoch", "reads:valid-request-raised", "valid-page:migration", "valid-page:order", "valid-page:pinned", "valid-page:random", "valid-page:restart", "valid-page:retention", "valid-page:sparse", "valid-page:versions"], "reward": 0.0}
+[reward]
+0.00

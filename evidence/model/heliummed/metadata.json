@@ -1,0 +1,18 @@
+{
+  "requested_model": "gemini-helium-medium",
+  "effort": "medium",
+  "started_utc": "2026-12-26T14:45:41+00:00",
+  "input_sha256": "fb96425412b126e22715ed0de7ca136d17783824a04006829bcc479608d554b6",
+  "cli": "Antigravity CLI 1.6.4",
+  "finished_utc": "2026-12-26T14:46:41+00:00",
+  "init_model": "gemini-helium-medium",
+  "step_types": [
+    "agent_response",
+    "user_input"
+  ],
+  "status": "SUCCESS",
+  "duration_seconds": 50.621199,
+  "num_turns": 1,
+  "response_sha256": "df20084d5aa7340a671d002240203b9289e967023795c4f105dc324943412ac8",
+  "response_bytes": 11515
+}

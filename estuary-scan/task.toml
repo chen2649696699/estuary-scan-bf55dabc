@@ -1,0 +1,26 @@
+schema_version = "1.4"
+
+[task]
+name = "rowbyrow/estuary-scan"
+description = "Build a bounded, restartable MVCC range export over moving and overlapping shards"
+keywords = ["distributed-storage", "feature-implementation", "mvcc", "pagination", "python"]
+
+[metadata]
+category = "distributed-storage"
+task_type = "feature-implementation"
+difficulty = "expert"
+language = "en"
+
+[environment]
+workdir = "/app"
+network_mode = "no-network"
+cpus = 1
+memory_mb = 1024
+storage_mb = 1024
+build_timeout_sec = 300.0
+
+[agent]
+timeout_sec = 2700.0
+
+[verifier]
+timeout_sec = 180.0
